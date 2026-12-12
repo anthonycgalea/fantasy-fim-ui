@@ -76,19 +76,15 @@ function OffseasonCard({
 }
 
 export function OffseasonDrafts() {
-  const [selectedYear, setYear] = useState<number>();
-  const leagues = useLeagues();
-  const offseasonLeagues =
-    leagues.data?.filter((league) => league.offseason && Number.isInteger(league.year)) ?? [];
-  const years = [...new Set(offseasonLeagues.map((league) => league.year))].sort((a, b) => b - a);
-  const year = selectedYear !== undefined && years.includes(selectedYear) ? selectedYear : years[0];
+  const [year, setYear] = useState(2026);
+  const leagues = useLeagues(year);
   const [visibleIds, setVisibleIds] = useState(() => new Set<number>());
   const onVisible = useCallback((id: number) => {
     setVisibleIds((previous) => (previous.has(id) ? previous : new Set([...previous, id])));
   }, []);
-  const offseasons = offseasonLeagues
-    .filter((league) => league.year === year)
-    .sort((a, b) => b.league_id - a.league_id);
+  const offseasons = (leagues.data?.filter((league) => league.offseason) ?? []).sort(
+    (a, b) => b.league_id - a.league_id,
+  );
   const drafts = useQueries({
     queries: offseasons.map((league) => ({
       queryKey: ["leagueDrafts", String(league.league_id)],
@@ -101,9 +97,7 @@ export function OffseasonDrafts() {
     <>
       <div className="mb-8">
         <div className="flex flex-wrap items-center gap-3">
-          {year !== undefined && (
-            <YearSelector label="Offseason year" years={years} year={year} onChange={setYear} />
-          )}
+          <YearSelector label="Offseason year" year={year} onChange={setYear} />
           <h1 className="text-4xl font-extrabold">Offseasons</h1>
         </div>
         <p className="mt-2 max-w-2xl text-muted-foreground">
