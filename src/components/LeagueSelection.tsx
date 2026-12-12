@@ -4,7 +4,7 @@ import { YearSelector } from "@/components/YearSelector";
 import { EmptyPanel } from "@/components/PageHeader";
 
 export function LeagueSelection({ offseason = false }: { offseason?: boolean }) {
-  const [year, setYear] = useState(2026);
+  const [year, setYear] = useState(2027);
   const leagues = useLeagues(offseason ? undefined : year);
   const title = offseason ? "Offseasons" : "Leagues";
   const label = offseason ? "offseasons" : "leagues";

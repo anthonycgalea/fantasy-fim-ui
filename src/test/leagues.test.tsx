@@ -44,9 +44,9 @@ describe("API leagues", () => {
     const fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => [
-        { league_id: 42, league_name: "Michigan League", is_fim: true, year: 2026 },
-        { league_id: 43, league_name: "Other League", is_fim: false, year: 2026 },
-        { league_id: 100, league_name: "New Michigan League", is_fim: true, year: 2026 },
+        { league_id: 42, league_name: "Michigan League", is_fim: true, year: 2027 },
+        { league_id: 43, league_name: "Other League", is_fim: false, year: 2027 },
+        { league_id: 100, league_name: "New Michigan League", is_fim: true, year: 2027 },
       ],
     });
     vi.stubGlobal("fetch", fetch);
@@ -58,32 +58,34 @@ describe("API leagues", () => {
       screen.getAllByRole("listitem").map((item) => item.querySelector("h2")?.textContent),
     ).toEqual(["New Michigan League", "Michigan League"]);
     expect(fetch).toHaveBeenCalledWith(
-      "https://api.fantasyfim.com/leagues?year=2026",
+      "https://api.fantasyfim.com/leagues?year=2027",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
 
-  it("defaults to the current year and refetches leagues when the year changes", async () => {
-    const fetch = vi.fn(async (url: string) => ({
-      ok: true,
-      json: async () => [
-        {
-          league_id: url.endsWith("2025") ? 25 : 26,
-          league_name: url.endsWith("2025") ? "2025 Michigan League" : "2026 Michigan League",
-          is_fim: true,
-          year: url.endsWith("2025") ? 2025 : 2026,
-        },
-      ],
-    }));
+  it("defaults to 2027 and refetches leagues when the year changes", async () => {
+    const fetch = vi.fn(async (url: string) => {
+      const year = Number(new URL(url).searchParams.get("year"));
+      return {
+        ok: true,
+        json: async () => [
+          { league_id: year, league_name: `${year} Michigan League`, is_fim: true, year },
+        ],
+      };
+    });
     vi.stubGlobal("fetch", fetch);
     renderPage();
     const select = screen.getByRole("combobox", { name: "League year" });
-    expect(select).toHaveValue("2026");
+    expect(select).toHaveValue("2027");
     expect(Array.from(select.querySelectorAll("option"), (option) => option.value)).toEqual([
+      "2027",
       "2026",
       "2025",
     ]);
+    expect(await screen.findByText("2027 Michigan League")).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: "2026" } });
     expect(await screen.findByText("2026 Michigan League")).toBeInTheDocument();
+    expect(screen.queryByText("2027 Michigan League")).not.toBeInTheDocument();
     fireEvent.change(select, { target: { value: "2025" } });
     expect(await screen.findByText("2025 Michigan League")).toBeInTheDocument();
     expect(screen.queryByText("2026 Michigan League")).not.toBeInTheDocument();
@@ -91,9 +93,9 @@ describe("API leagues", () => {
       "https://api.fantasyfim.com/leagues?year=2025",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
-    fireEvent.change(select, { target: { value: "2026" } });
-    expect(await screen.findByText("2026 Michigan League")).toBeInTheDocument();
-    expect(select).toHaveValue("2026");
+    fireEvent.change(select, { target: { value: "2027" } });
+    expect(await screen.findByText("2027 Michigan League")).toBeInTheDocument();
+    expect(select).toHaveValue("2027");
   });
 
   it("shows an empty state for no FiM leagues", async () => {
@@ -153,7 +155,7 @@ describe("Offseason leagues", () => {
       return {
         ok: true,
         json: async () =>
-          url === "https://api.fantasyfim.com/leagues?year=2026"
+          url === "https://api.fantasyfim.com/leagues"
             ? leagues
             : [
                 { draft_id: id * 10 + 1, league_id: id, event_key: `2026second${id}`, rounds: 3 },
@@ -187,25 +189,23 @@ describe("Offseason leagues", () => {
     expect(leagues.map((league) => league.league_id)).toEqual([9, 100, 42, 20]);
   });
 
-  it("offers 2026 and 2025 and refetches offseason links for the selected year", async () => {
+  it("refetches offseason links for the selected year", async () => {
     const fetch = vi.fn(async (url: string) => ({
       ok: true,
       json: async () =>
-        url.startsWith("https://api.fantasyfim.com/leagues?year=")
-          ? [
-              {
-                league_id: url.endsWith("2025") ? 25 : 26,
-                league_name: url.endsWith("2025") ? "2025 Offseason" : "2026 Offseason",
-                is_fim: false,
-                offseason: true,
-                year: url.endsWith("2025") ? 2025 : 2026,
-              },
-            ]
+        url === "https://api.fantasyfim.com/leagues"
+          ? [2025, 2026].map((year) => ({
+              league_id: year - 2000,
+              league_name: `${year} Offseason`,
+              is_fim: false,
+              offseason: true,
+              year,
+            }))
           : [{ draft_id: url.includes("/25/") ? 250 : 260, event_key: "event", rounds: 2 }],
     }));
     vi.stubGlobal("fetch", fetch);
     renderPage(true);
-    const select = screen.getByRole("combobox", { name: "Offseason year" });
+    const select = await screen.findByRole("combobox", { name: "Offseason year" });
     expect(select).toHaveValue("2026");
     expect(Array.from(select.querySelectorAll("option"), (option) => option.value)).toEqual([
       "2026",
@@ -221,10 +221,7 @@ describe("Offseason leagues", () => {
       "/drafts/250",
     );
     expect(screen.queryByRole("link", { name: /2026 Offseason/ })).not.toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(
-      "https://api.fantasyfim.com/leagues?year=2025",
-      expect.anything(),
-    );
+    expect(fetch).toHaveBeenCalledWith("https://api.fantasyfim.com/leagues", expect.anything());
     expect(fetch).toHaveBeenCalledWith(
       "https://api.fantasyfim.com/leagues/25/drafts",
       expect.anything(),
@@ -246,7 +243,7 @@ describe("Offseason leagues", () => {
     const fetch = vi.fn(async (url: string) => ({
       ok: true,
       json: async () =>
-        url === "https://api.fantasyfim.com/leagues?year=2026"
+        url === "https://api.fantasyfim.com/leagues"
           ? [
               {
                 league_id: 2,
@@ -260,7 +257,7 @@ describe("Offseason leagues", () => {
                 league_name: "Earlier offseason",
                 is_fim: false,
                 offseason: true,
-                year: 2025,
+                year: 2026,
               },
             ]
           : [{ draft_id: url.includes("/2/") ? 20 : 10, event_key: "event", rounds: 2 }],
@@ -297,7 +294,7 @@ describe("Offseason leagues", () => {
       vi.fn(async (url: string) => ({
         ok: true,
         json: async () =>
-          url === "https://api.fantasyfim.com/leagues?year=2026"
+          url === "https://api.fantasyfim.com/leagues"
             ? [
                 {
                   league_id: 1,
@@ -333,7 +330,7 @@ describe("Offseason leagues", () => {
       vi.fn(async (url: string) => ({
         ok: true,
         json: async () =>
-          url === "https://api.fantasyfim.com/leagues?year=2026"
+          url === "https://api.fantasyfim.com/leagues"
             ? [
                 {
                   league_id: 1,
@@ -362,7 +359,7 @@ describe("Offseason leagues", () => {
         return {
           ok: true,
           json: async () =>
-            url === "https://api.fantasyfim.com/leagues?year=2026"
+            url === "https://api.fantasyfim.com/leagues"
               ? [
                   {
                     league_id: 1,
@@ -417,6 +414,7 @@ describe("Offseason leagues", () => {
     );
     renderPage(true);
     expect(await screen.findByText("No offseasons are available yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("retries a failed offseason request", async () => {
