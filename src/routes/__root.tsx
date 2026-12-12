@@ -155,7 +155,10 @@ function NavigationItems({ onNavigate }: { onNavigate?: () => void }) {
         GitHub
       </a>
       <ThemeToggle />
-      <button className="ml-3 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
+      <button
+        hidden
+        className="ml-3 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+      >
         Sign in
       </button>
     </>
