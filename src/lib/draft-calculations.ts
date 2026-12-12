@@ -20,11 +20,5 @@ export function countTeamWeeks(teamId: number, picks: DraftPick[]) {
         counts[event.week - 1] = (counts[event.week - 1] ?? 0) + 1;
     }
   }
-  return [
-    counts[0] ?? 0,
-    counts[1] ?? 0,
-    counts[2] ?? 0,
-    counts[3] ?? 0,
-    (counts[4] ?? 0) + (counts[5] ?? 0),
-  ];
+  return counts;
 }

@@ -21,14 +21,14 @@ export function LeagueWeeks({
         League weeks
       </h2>
       <p className="mb-5 mt-1 text-sm text-muted-foreground">
-        Teams competing each week · {weeklyStarts} weekly starts needed. Weeks 5 and 6 are combined.
+        Teams competing each week · {weeklyStarts} weekly starts needed.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b">
               <th className="p-3 text-left">Fantasy team</th>
-              {["1", "2", "3", "4", "5 + 6"].map((week) => (
+              {[1, 2, 3, 4, 5, 6].map((week) => (
                 <th key={week} className="p-3">
                   Week {week}
                 </th>

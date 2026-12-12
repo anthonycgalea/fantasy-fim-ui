@@ -339,18 +339,19 @@ describe("Draft flow", () => {
     expect(within(section).getByText("No teams match your filters.")).toBeInTheDocument();
   });
 
-  it("switches regular drafts to league weeks and combines weeks 5 and 6", async () => {
+  it("switches regular drafts to league weeks and separates weeks 5 and 6", async () => {
     mockApi();
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "League Weeks" }));
     const table = await screen.findByRole("table");
-    expect(within(table).getByRole("columnheader", { name: "Week 5 + 6" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Week 5" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Week 6" })).toBeInTheDocument();
     const bravo = within(table).getByRole("rowheader", { name: "Bravo" }).closest("tr")!;
     expect(
       within(bravo)
         .getAllByRole("cell")
         .map((cell) => cell.textContent),
-    ).toEqual(["0", "0", "0", "0", "2"]);
+    ).toEqual(["0", "0", "0", "0", "1", "1"]);
     expect(screen.queryByRole("heading", { name: "Available teams" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Draft" }));
     expect(await screen.findByRole("heading", { name: "Draft board" })).toBeInTheDocument();
@@ -450,7 +451,7 @@ describe("Draft calculations", () => {
       [null, "33"],
     ]);
     expect(picks).toEqual(original);
-    expect(countTeamWeeks(20, picks)).toEqual([0, 0, 0, 0, 2]);
+    expect(countTeamWeeks(20, picks)).toEqual([0, 0, 0, 0, 1, 1]);
     expect(buildDraftRows([], [], 2)).toEqual([[], []]);
   });
   it("uses the original XP year rules", () => {
